@@ -1,0 +1,182 @@
+import sys
+import math
+
+# Auto-generated code below aims at helping you parse
+# the standard input according to the problem statement.
+def angle_coin(dir,delta): #On garde l'angle max, dir doit être modulo pi/2 ?
+    dir = dir%math.pi
+    if dir > 0 and dir < math.pi/2 :
+        if delta + dir > math.pi/2:
+            return [dir-delta,math.pi/2]
+        if delta-dir < 0:
+            return [0,dir+delta]
+    return [dir-delta,dir+delta]
+    
+def direction(d, x_obj,x,y_obj,y): #Vecteur unitaire direction
+        x_direction = x_obj - x
+        u_x = x_direction / d
+        y_direction = y_obj - y
+        u_y = y_direction / d
+        return [u_x, u_y]
+
+def distance(x1,y1,x2,y2):
+    return math.sqrt((x1-x2)**2+(y1-y2)**2)
+
+def next_pos(direction,speed,x,y):      #Prévision de la position au tour d'après
+    next_x = (direction[0] * speed) + x
+    next_y = (direction[1] * speed) + y
+    return [next_x, next_y]
+
+def pod(x,y):   #Fonction qui donne au pod sa dimension en 2D carré
+    return [ [x - 300, x + 300] , [y - 300, y + 300] ]
+
+def choc(pod_me,pod_opp):      #Vérification si deux entités sont dans des carrés identiques
+    if (pod_me[0][1] > pod_opp[0][0] and pod_me[0][0] < pod_opp[0][0]) and (pod_me[1][1] > pod_opp[1][0] and pod_me[1][0] < pod_opp[1][0]) or (pod_me[0][1] > pod_opp[0][0] and pod_me[0][0] < pod_opp[0][0]) and (pod_me[1][0] < pod_opp[1][1] and pod_me[1][0] > pod_opp[1][0]) or (pod_me[0][0] < pod_opp[0][1] and pod_me[0][1] > pod_opp[0][0]) and (pod_me[1][1] > pod_opp[1][0] and pod_me[1][0] < pod_opp[1][0]) or (pod_me[0][0] < pod_opp[0][1] and pod_me[0][1] > pod_opp[0][0]) and (pod_me[1][0] < pod_opp[1][1] and pod_me[1][0] > pod_opp[1][0]):
+        return True
+    return False
+
+def deg_to_rad(angle_deg):
+    return angle_deg*math.pi/180
+
+def farest_point(checkpoint,x,y):
+    vect_uni = direction(checkpoint[2],checkpoint[0],x,checkpoint[1],y)
+    angle_obj = math.acos(vect_uni[0])
+    angle_obj2 = math.asin(vect_uni[1])
+    x = checkpoint[0] + 600 * math.cos(angle_obj)
+    y = checkpoint[1] + 600 * math.sin(angle_obj2)
+    return [x,y]
+
+def nearest_point(checkpoint,x,y):
+    vect_uni = direction(checkpoint[2],checkpoint[0],x,checkpoint[1],y)
+    angle_obj = math.acos(vect_uni[0])
+    angle_obj2 = math.asin(vect_uni[1])
+    x = checkpoint[0] - 600 * math.cos(angle_obj)
+    y = checkpoint[1] - 600 * math.sin(angle_obj2)
+    return [x,y]
+
+def new_checkpoint(x,y,new_x,new_y):
+    if x!=new_x or y!=new_y :
+        return True
+    return False
+
+def pos_obj(angle,next_checkpoint_dist,distance_between_check,next_checkpoint_x,next_checkpoint_y):
+    x_obj = next_checkpoint_x - math.cos(angle) * 600 * (next_checkpoint_dist / distance_between_check)
+    y_obj = next_checkpoint_y - math.sin(angle) * 600 * (next_checkpoint_dist / distance_between_check)
+    return [x_obj,y_obj]
+
+
+
+t=0
+x_obj = 0
+y_obj = 0
+pre_checkpoint_x = 0
+pre_checkpoint_y = 0
+liste_checkpoint=[]
+tour = 0
+pre_x = 0
+pre_y = 0
+pre_opponent_x = 0
+pre_opponent_y = 0
+shield_use = 1
+d_me=0
+# game loop
+while True:
+    # next_checkpoint_x: x position of the next check point
+    # next_checkpoint_y: y position of the next check point
+    # next_checkpoint_dist: distance to the next checkpoint
+    # next_checkpoint_angle: angle between your pod orientation and the direction of the next checkpoint
+    x, y, next_checkpoint_x, next_checkpoint_y, next_checkpoint_dist, next_checkpoint_angle = [int(i) for i in input().split()]
+    opponent_x, opponent_y = [int(i) for i in input().split()]
+    checkpoint = [next_checkpoint_x, next_checkpoint_y, next_checkpoint_dist, next_checkpoint_angle]
+    # Write an action using print
+    # To debug: print("Debug messages...", file=sys.stderr, flush=True)
+    if new_checkpoint(pre_checkpoint_x,pre_checkpoint_y,next_checkpoint_x,next_checkpoint_y):
+        distance_between_check = distance(pre_checkpoint_x, pre_checkpoint_y, next_checkpoint_x, next_checkpoint_y)
+        pre_checkpoint_x = next_checkpoint_x
+        pre_checkpoint_y = next_checkpoint_y
+        
+    # You have to output the target position
+    # followed by the power (0 <= thrust <= 100)
+    # i.e.: "x y thrust"
+
+    speed_x = pre_x - x
+    speed_y = pre_y - y
+    speed = math.sqrt(speed_x**2 + speed_y**2)
+    speed_opp = math.sqrt((opponent_x - pre_opponent_x)**2 + (opponent_y - pre_opponent_y)**2)
+    d_me = math.sqrt((x - pre_x)**2 + (y - pre_y)**2)
+
+    x_close = nearest_point(checkpoint,x,y)[0]
+    y_close = nearest_point(checkpoint,x,y)[1]
+    x_far = farest_point(checkpoint,x,y)[0]
+    y_far = farest_point(checkpoint,x,y)[1]
+    a =  direction(d_me,next_checkpoint_x,x,next_checkpoint_y,y)
+
+    my_direction = direction(d_me,x,pre_x,y,pre_y)
+    angle = math.atan2(my_direction[1],my_direction[0])
+    [x_obj, y_obj] = pos_obj(angle,next_checkpoint_dist,distance_between_check,next_checkpoint_x,next_checkpoint_y)
+
+    next_obj_distance = distance(x,y,x_obj,y_obj)
+    obj_direction =  direction(next_obj_distance,x_obj,x,y_obj,y)
+    my_direction = direction(d_me,x,pre_x,y,pre_y)
+    angle = math.atan2(obj_direction[1],obj_direction[0])-math.atan2(my_direction[1],my_direction[0])
+    
+    while not(angle < math.pi and angle > -math.pi) :
+        if angle > 0 :
+            angle = angle - math.pi*2
+        else:
+            angle += math.pi*2
+
+
+
+    if angle < math.pi/2 and angle > -math.pi/2 :
+        thurst = 100
+        if next_obj_distance < 2500  and (angle > 30 or angle < -30) :
+            thurst = int(next_obj_distance/100)
+    else :
+        thurst = 50
+        if thurst < 0 :
+            print(angle)
+        if next_obj_distance < 1000 :
+            thurst = int(next_obj_distance/100)
+    reaction = thurst
+
+
+    if angle < math.pi/10 and angle > -math.pi/10 and next_obj_distance > 5000 :
+        reaction = "BOOST"
+        
+
+    if not tour :       #Liste des checkpoints
+        if next_checkpoint_x != pre_checkpoint_x :
+            for elem in liste_checkpoint :
+                if (elem[0],elem[1]) == (next_checkpoint_x,next_checkpoint_y):
+                    tour += 1
+            else :
+                liste_checkpoint += [[next_checkpoint_x,next_checkpoint_y]]
+
+        pre_checkpoint_x, pre_checkpoint_y = next_checkpoint_x, next_checkpoint_y
+
+
+
+   
+    if speed !=0 and speed_opp !=0 and shield_use and t > 100 :
+        my_next_pos = next_pos( direction(d_me,x,pre_x,y,pre_y), speed, x, y)
+       
+        opp_next_pos =  next_pos( direction(d_opp,opponent_x,pre_opponent_x,opponent_y,pre_opponent_y), speed_opp, opponent_x, opponent_y)
+        my_next_pod = pod(my_next_pos[0],my_next_pos[1])
+        opp_next_pod = pod(opp_next_pos[0],opp_next_pos[1])
+        if choc(my_next_pod,opp_next_pod):
+            reaction = "SHIELD"
+            shield_use = 0
+    t += 1
+   
+    print(str(int(x_obj)) + " " + str(int(y_obj)) + " " + str(reaction))
+    pre_x = x
+    pre_y = y
+    pre_opponent_x = opponent_x
+    pre_opponent_y = opponent_y
+
+
+
+#Essayons de faire un changement d'objectif comme le BOT
+#Essayez d'avoir l'angle le plus grand possible au début. Réduire l'angle sur la fin ?
+#Visez le plus éloigné du checkpoint précédent pour prendre bonne traj puis réduire pour se retrouver au plus proche.
